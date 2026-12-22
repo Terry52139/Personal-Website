@@ -78,7 +78,7 @@ function abstainStory(){return `
 <p><strong>SQuAD 2.0 · 3,500 questions.</strong> We used the dataset’s existing questions whose answers were missing from the passage.</p>
 <p><strong>MediQ · 2,818 questions.</strong> We truncated the patient record to its first sentence while keeping the question and answer options.</p>
 <h3>Try removing a piece of evidence</h3><div class="demo"></div>
-<h3>My contribution</h3><p>I focused on evaluating OLMo, including baseline generation and explicit abstention prompts. Tracking refusals on answerable questions alongside correct refusals helped me see why a high recall score could be misleading.</p>
+<h3>My contribution</h3><p>I trained the soft prompts for all eight models, ran the ablations and ran the OLMo baselines. I also fixed a padding bug that changed some answers depending on the batch. Tracking refusals on answerable questions alongside correct refusals helped me see why a high recall score could be misleading.</p>
 <h3>Two ways to get nearly the same recall</h3>
 <p>On MediQ, the persona prompt reached 97% recall but refused 76% of answerable questions. A learned soft prompt reached 96% recall and refused just 6%. These averages across the five larger models show what the headline recall figure hides.</p>
 <p>Even the choice between learned methods involved a tradeoff. RLCR matched the soft prompt’s 96% recall and achieved higher answerable accuracy, 51% versus 45%. It also declined more answerable questions, 13% versus 6%.</p></section>
