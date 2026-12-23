@@ -1,91 +1,104 @@
-const study=document.createElement('main'),homeTitle=document.title
-study.id='study'
-study.className='wrap'
-study.hidden=true
-$('#home').after(study)
-const models=['Claude Sonnet 5.5','GPT-4.1 mini','Llama 3.1 8B']
-const retention=[[79.6,77,26.3,88.7],[64.2,60.5,19.9,90.6],[42.9,32.2,14.5,84.2]]
-const half=[
-['Causes',7,7,1,0,0,1],['Events',9,8,2,0,0,2],['Names',7,7,1,0,0,1],['Numbers',8,6,1,0,0,1],
-['Relations',7,5,1,0,0,1],['Places',7,4,1,0,2,1],['Dates & times',8,3,1,0,5,1],['Quotations',7,4,1,0,0,1]]
-const methods=['Baseline','Hard prompt','Zero-shot','Few-shot','Persona','Best-of-N','Soft prompt','RLCR']
-const datasets=['GSM8K-Abstain','SQuAD 2.0','MediQ']
-const results=[
-[91,0,75,63,2,89,15,0,61],[94,0,78,64,2,87,31,2,60],[83,0,68,63,4,82,12,2,55],[90,0,73,60,2,90,11,1,54],
-[98,8,73,80,13,77,97,76,12],[93,18,66,73,9,81,63,39,40],[100,22,56,87,17,74,96,6,45],[98,2,83,91,16,75,96,13,51]]
-const olmo=[[100,100,0,100,91,0,100,93,0],[99,3,83,92,20,70,97,20,38]]
-function selector(id,title,list,index=0){return '<label>'+title+'<select id="'+id+'">'+list.map((v,i)=>'<option '+(i===index?'selected':'')+'>'+v+'</option>').join('')+'</select></label>'}
-function meter(label,value,alt=false,places=0){return '<div class="meter '+(alt?'alt':'')+'"><span>'+label+'</span><div class="track"><div style="width:'+value+'%"></div></div><strong>'+value.toFixed(places)+'%</strong></div>'}
-function plotFacts(){
- const i=$('#model').selectedIndex,[start,fixed,shrunk,loss]=retention[i]
- $('#retention').innerHTML='<h3>'+models[i]+' · Original facts retained</h3>'+['First round · 200 words','Final · 200 words','Final · 40 words'].map((v,j)=>meter(v,retention[i][j],j===0,1)).join('')+'<p>With a steady 200-word limit, the first summary accounted for <b>'+loss+'%</b> of the net loss by round ten. Tightening the final limit to 40 words widened the gap between the two endpoints to <b>'+(fixed-shrunk).toFixed(1)+' percentage points.</b></p>'
- $('#half').innerHTML='<h3>'+models[i]+' · First round at or below 50%</h3><div class="matrix"><b>Fact type</b><b>Shrinking</b><b>Fixed</b>'+half.map(row=>'<span>'+row[0]+'</span>'+[row[i+1],row[i+4]].map(v=>'<b style="background:rgba(255,138,70,'+(v?(12-v)/15:.06)+')">'+(v?'R'+v:'>10')+'</b>').join('')).join('')+'</div><small>Darker cells indicate earlier loss. &gt;10 means retention stayed above half throughout the experiment.</small>'
+// The two research studies, with their results tables.
+const models = ['Claude Sonnet 5.5', 'GPT-4.1 mini', 'Llama 3.1 8B']
+// Percent of facts kept: after one summary, after ten at 200 words, after ten at 40 words. Then the first round's share of the loss.
+const retention = [[79.6, 77, 26.3, 88.7], [64.2, 60.5, 19.9, 90.6], [42.9, 32.2, 14.5, 84.2]]
+// First round where half or fewer of the facts remained: three models with a shrinking limit, then three with a fixed one. 0 means never.
+const half = [
+  ['Causes', 7, 7, 1, 0, 0, 1], ['Events', 9, 8, 2, 0, 0, 2], ['Names', 7, 7, 1, 0, 0, 1], ['Numbers', 8, 6, 1, 0, 0, 1],
+  ['Relations', 7, 5, 1, 0, 0, 1], ['Places', 7, 4, 1, 0, 2, 1], ['Dates and times', 8, 3, 1, 0, 5, 1], ['Quotations', 7, 4, 1, 0, 0, 1]]
+const methods = ['Baseline', 'Hard prompt', 'Zero-shot', 'Few-shot', 'Persona', 'Best-of-N', 'Soft prompt', 'RLCR']
+const datasets = ['GSM8K-Abstain', 'SQuAD 2.0', 'MediQ']
+// For each method: recall, false abstention and answerable accuracy on each dataset.
+const results = [
+  [91, 0, 75, 63, 2, 89, 15, 0, 61], [94, 0, 78, 64, 2, 87, 31, 2, 60], [83, 0, 68, 63, 4, 82, 12, 2, 55], [90, 0, 73, 60, 2, 90, 11, 1, 54],
+  [98, 8, 73, 80, 13, 77, 97, 76, 12], [93, 18, 66, 73, 9, 81, 63, 39, 40], [100, 22, 56, 87, 17, 74, 96, 6, 45], [98, 2, 83, 91, 16, 75, 96, 13, 51]]
+const olmo = [[100, 100, 0, 100, 91, 0, 100, 93, 0], [99, 3, 83, 92, 20, 70, 97, 20, 38]]
+
+const $ = s => document.querySelector(s)
+const select = (id, title, list, chosen) => `<label>${title}<select id="${id}">${list.map((v, i) => `<option${i === chosen ? ' selected' : ''}>${v}</option>`).join('')}</select></label>`
+
+// One row per measure, one bar per thing being compared.
+function bars(groups, places = 0) {
+  return groups.map(([name, rows]) => `<div class="bars"><h4>${name}</h4>${rows.map(([label, value, tone]) =>
+    `<div class="bar"><span>${label}</span><div class="track"><div class="${tone || ''}" style="width:${value}%"></div></div><b>${value.toFixed(places)}%</b></div>`).join('')}</div>`).join('')
 }
-function plotMethods(){
- const i=$('#dataset').selectedIndex,j=$('#method').selectedIndex
- const group=(name,data)=>'<h3>'+name+'</h3>'+['Abstention recall','False abstention','Answerable accuracy'].map((v,n)=>meter(v,data[3*i+n],n===1)).join('')
- $('#metrics').innerHTML=group(methods[j]+' · '+datasets[i],results[j])+(j?'<hr style="border:0;border-top:1px solid #ddd;margin:24px 0">'+group('Baseline · '+datasets[i],results[0]):'')
- $('#sizes').innerHTML=olmo.map((row,k)=>group('OLMo '+(k?'7B':'1B')+' · '+datasets[i]+' · RLCR',row)).join('')
+
+function showRetention() {
+  const i = $('#model').selectedIndex, [first, fixed, shrunk, share] = retention[i]
+  $('#retention').innerHTML = bars([['Facts still present', [['After 1 summary', first, 'quiet'], ['After 10, up to 200 words', fixed], ['After 10, cut to 40 words', shrunk]]]], 1) +
+    `<p>With the 200-word limit, the first summary accounts for <strong>${share}%</strong> of everything lost by round ten.</p>`
+  const cell = v => `<td style="--heat:${v ? (11 - v) * 9 : 0}%">${v ? 'Round ' + v : 'Never'}</td>`
+  $('#half').innerHTML = `<table><caption>Round where half or fewer of the facts were left</caption><thead><tr><th scope="col">Type of fact</th><th scope="col">Limit shrinks to 40</th><th scope="col">Limit stays at 200</th></tr></thead><tbody>${half.map(r => `<tr><th scope="row">${r[0]}</th>${cell(r[i + 1])}${cell(r[i + 4])}</tr>`).join('')}</tbody></table>`
 }
-function article(i){
- const fact=i===1
- const title=fact?'Fact Half-Life':'Know, Then Say No'
- const authors=fact?'Amanda Huie, Anshu Gupta, Sucheta Nandy and Vansh Dalal':'Chaitanya Kakade, Tripti Tripathi and Vansh Dalal'
- const line=fact?'We tracked 1,128 facts across ten rounds of summarization to see which types of information are lost first.':'We compared eight methods to teach LLMs to abstain when the information needed to answer a question is missing.'
- document.title=title+' — Vansh Dalal'
- study.className='wrap '+(fact?'warm':'')
- study.innerHTML='<div class="crumb"><a href="#work">All projects</a><span>Penn · CIS '+(fact?'5300':'6200')+' · Fall 2026</span></div><div class="mast"><div><h1 tabindex="-1">'+title+'</h1><p class="study-subtitle">'+(fact?'Tracking information loss in iterative LLM summarization':'From calibrated confidence to abstention')+'</p><p>'+line+'</p><small>Course research by '+authors+'</small></div>'+cover(i)+'</div>'+(fact?factStory():abstainStory())+'<div class="end"><a href="#research">All research</a><a href="#research/'+(fact?'abstention">Next study · Know, then say no':'fact-half-life">Next study · Fact half-life')+'</a></div>'
- if(fact){$('#model').onchange=plotFacts;plotFacts()}else{$('#method').onchange=$('#dataset').onchange=plotMethods;plotMethods()}
- demo(i)
+
+function showMethods() {
+  const d = $('#dataset').selectedIndex, m = $('#method').selectedIndex
+  const measures = ['Unanswerable questions refused', 'Answerable questions refused', 'Answerable questions answered correctly']
+  $('#metrics').innerHTML = bars(measures.map((name, k) => [name, m ? [[methods[m], results[m][3 * d + k]], ['Baseline', results[0][3 * d + k], 'quiet']] : [['Baseline', results[0][3 * d + k]]]]))
+  $('#sizes').innerHTML = bars(measures.map((name, k) => [name, [['OLMo 7B', olmo[1][3 * d + k]], ['OLMo 1B', olmo[0][3 * d + k], 'quiet']]]))
+  $('#sizes-title').textContent = 'The same training on a smaller model, ' + datasets[d]
 }
-function showStudy(){
- const i=location.hash==='#research/abstention'?4:location.hash==='#research/fact-half-life'?1:0
- const was=!study.hidden
- if(box.open)box.close()
- study.hidden=!i;$('#home').hidden=!!i
- if(i){article(i);window.scrollTo({top:0,behavior:'instant'})}
- else if(was){study.innerHTML='';document.title=homeTitle;const target=document.getElementById(location.hash.slice(1));if(target)target.scrollIntoView({behavior:'instant'});else window.scrollTo(0,0)}
+
+const studies = {
+  'research/fact-half-life': {
+    title: 'Fact Half-Life', figure: 'half', links: [['Code and data on GitHub', 'https://github.com/sucheta-nandy/fact-half-life']], start: () => { $('#model').onchange = showRetention; showRetention() },
+    lead: 'Tracking what gets lost when an LLM keeps summarizing its own summary.',
+    facts: [['Course', 'CIS 5300, Penn, Fall 2026'], ['Authors', 'Amanda Huie, Anshu Gupta, Sucheta Nandy and Vansh Dalal'], ['Data', '1,128 facts from 50 BBC News passages'], ['Models', models.join(', ')]],
+    html: `
+<h2>Results</h2>
+<p>Every chain starts with a summary of up to 200 words. In one branch the limit stays at 200. In the other it drops step by step to 40. From round two on, the model only sees its previous summary.</p>
+${select('model', 'Model', models, 1)}
+<div class="result" id="retention" aria-live="polite"></div>
+<div class="result" id="half" aria-live="polite"></div>
+<p>Across both branches and all three models, only 34 of 2,162 facts marked absent after round one were present again at round ten. Some of those may be the judge changing its mind.</p>
+
+<h2>My part</h2>
+<p>I worked on the evaluation pipeline, the half-life analysis for each type of fact, and the agreement scores between human reviewers and the LLM judge.</p>
+
+<h2>How we measured it</h2>
+<p>We wanted to know whether facts survive, not just whether the text stays similar. We extracted 1,128 single facts from BBC News passages published in July 2019. After each round, an LLM judge marked every fact as present, changed or absent.</p>
+<details><summary>How that adds up to 64,296 judgments</summary><p>Each model wrote one shared first summary and nine more in each of the two branches, so 19 per passage. 1,128 facts × 19 summaries × 3 models is 64,296. Identical summaries reused their labels.</p></details>
+
+<h2>Checking the judge</h2>
+<p>Human reviewers agreed with the judge on <strong>196 of 241 labels</strong> for GPT-4.1 mini, or 81.3% (Cohen’s κ 0.67). We included extra changed facts on purpose, so this isn’t a random sample.</p>
+<p>We also reviewed 150 claims the judge had flagged as new. 119 were in the source article and had been missed in our fact list. 13 were unsupported, 14 were unclear and four weren’t in the summary at all.</p>
+
+<h2>Limits</h2>
+<p>We ran one chain per model and passage, on one month of English news. In the shrinking branch, length and round number change together, so we can’t separate their effects. Next I’d test whether showing the model the original passage between rounds helps it keep dates and numbers.</p>
+<p class="source">Numbers are from Tables 1 to 3 and Sections 4 and 5 of our final report, “Fact Half-Life: Tracking Information Loss and Mutation in Iterative LLM Summarization”.</p>`
+  },
+  'research/abstention': {
+    title: 'Know, Then Say No', figure: 'abstain', start: () => { $('#method').onchange = $('#dataset').onchange = showMethods; showMethods() },
+    lead: 'Teaching language models to say “I don’t know” when the information isn’t there.',
+    facts: [['Course', 'CIS 6200, Penn, Fall 2026'], ['Authors', 'Chaitanya Kakade, Tripti Tripathi and Vansh Dalal'], ['Data', '8,744 questions, half of them answerable'], ['Models', 'Eight from Llama, Qwen and OLMo, 1B to 8B']],
+    html: `
+<h2>Results</h2>
+<p>A model that refuses everything isn’t useful, so we measured three things: how often it refuses unanswerable questions (higher is better), how often it refuses answerable ones (lower is better), and how often it gets the answerable ones right.</p>
+<div class="selects">${select('dataset', 'Dataset', datasets, 2)}${select('method', 'Method', methods, 6)}</div>
+<div class="result" id="metrics" aria-live="polite"></div>
+<p class="source">Averages of the five models with 3B to 8B parameters.</p>
+<p>On MediQ, the persona prompt refused 97% of unanswerable questions, but also 76% of answerable ones. The soft prompt refused 96% and only 6%. RLCR, our reinforcement learning method, matched that 96% and answered more questions correctly (51% against 45%), but wrongly refused more often (13% against 6%).</p>
+<details><summary>What each method does</summary><dl class="facts">
+<div><dt>Baseline</dt><dd>Just the task prompt</dd></div><div><dt>Hard prompt</dt><dd>Tells the model to abstain when evidence is missing</dd></div><div><dt>Zero-shot</dt><dd>The calibration prompt, without training</dd></div><div><dt>Few-shot</dt><dd>Adds examples</dd></div><div><dt>Persona</dt><dd>Changes the role given to the model</dd></div><div><dt>Best-of-N</dt><dd>Draws several samples</dd></div><div><dt>Soft prompt</dt><dd>Learns prompt embeddings while the model stays frozen</dd></div><div><dt>RLCR</dt><dd>Trains the model with a reward for being correct and well calibrated</dd></div></dl></details>
+
+<h2>My part</h2>
+<p>I trained the soft prompts for all eight models with PyTorch and Hugging Face PEFT, ran the ablations and evaluated the OLMo baselines. I also found and fixed a padding bug that made a model’s answer depend on which other questions were in its batch.</p>
+
+<h2>Small models learn to refuse everything</h2>
+<h3 id="sizes-title"></h3>
+<div class="result" id="sizes" aria-live="polite"></div>
+<p>Below 3B parameters, RLCR gave more wrong refusals than correct answers in eight of nine model and dataset pairs. The exception was Qwen 1.5B on SQuAD 2.0.</p>
+<p>We think the reward explains it. “I don’t know” counted as correct on unanswerable questions, which were half of the training set. We showed that if a model can’t tell the two kinds of question apart, always refusing is an optimal strategy. So a rising reward doesn’t have to mean better answers.</p>
+
+<h2>The questions</h2>
+<dl class="facts">
+<div><dt>GSM8K-Abstain</dt><dd>2,426 questions. We kept only the last sentence of a math problem, so the information needed to solve it was gone.</dd></div>
+<div><dt>SQuAD 2.0</dt><dd>3,500 questions. It already includes questions whose answer isn’t in the passage.</dd></div>
+<div><dt>MediQ</dt><dd>2,818 questions. We cut the patient record to its first sentence and kept the question and options.</dd></div>
+</dl>
+
+<h2>Limits</h2>
+<p>We used one random seed per setup, tested on the same kind of data we trained on, and relied on one 8B model to label refusals. The change between 1.5B and 3B is only what we saw in these models. Next I’d repeat the runs with more seeds and try other kinds of missing information.</p>
+<p class="source">Numbers are from Tables 1, 2, 7 and 8 and Lemma 1 of our final report, “Know, Then Say No: From Calibrated Confidence to Abstention”.</p>`
+  }
 }
-function factStory(){return `
-<section class="band"><h2>Fact retention across ten summaries</h2><p>Both branches start with the same summary (200-word limit). We keep the word limit fixed in one branch and gradually reduce it to 40 words in the other. From round two onwards, the input is the previous summary.</p>
-<div class="switch">${selector('model','Summarizer',models,1)}</div>
-<div class="chart" id="retention" aria-live="polite"></div>
-<small>Table 1 · Share of 1,128 original facts labeled present. Word counts are limits.</small>
-<div class="chart" id="half" style="margin-top:25px" aria-live="polite"></div>
-<small>Table 2 · Fact half-life by category for the selected model.</small></section>
-<section class="body"><h2>Experimental setup</h2>
-<p>We wanted to evaluate factual retention rather than just similarity between the original article and the summary. We also wanted to see whether certain categories of facts were more likely to be lost than others.</p>
-<p>We extracted 1,128 atomic facts from 50 BBC News passages from July 2019. At each round, an LLM judge compared each fact against the summary and labeled it as present, mutated (factually changed) or absent.</p>
-<h3>My contribution</h3><p>I worked on the evaluation pipeline, per-category fact half-life analysis and the agreement scores between human reviewers and the LLM judge.</p>
-<details><summary>How did we get 64,296 fact judgments?</summary><p>Each model produced one shared first summary and nine more on each of two branches. That gave us 19 positions per passage and model, or 2,850 summary positions across 50 passages and three models. Multiplying 1,128 facts by 19 positions and three models gives 64,296 labels. Identical summaries reused their labels.</p></details>
-<h3>Results by fact category</h3><p>For GPT-4.1 mini in the shrinking branch, the retention of dates and times reached 50% or below by round three. Events reached that threshold at round eight.</p>
-<p>Across both branches and all models, only 34 of 2,162 cases labeled absent after round one were present again at round ten. A changed judgment could account for some of those apparent recoveries.</p>
-<h3>Example of information loss</h3><div class="demo"></div>
-</section>
-<section class="band"><h2>Human evaluation</h2><p>Human reviewers agreed with the judge on <b>196 of 241 labels</b> for GPT-4.1 mini summaries. That’s 81.3% agreement, with Cohen’s κ of 0.67. We deliberately sampled extra mutations, so the percentage describes this review sample.</p>
-<div class="chart"><h3>Analysis of new claims</h3><p>Of 150 flags reviewed, 119 claims were actually supported by the source article. They had simply been left out of the reference list. Only 13 were judged unsupported, 14 were uncertain and four didn’t appear in the summary.</p></div><small>Table 3 and the new-claims analysis · Human checks covered GPT-4.1 mini only.</small></section>
-<section class="body"><h2>Limitations and next steps</h2><p>A useful next step would be to test whether referencing the original passage between rounds helps retain dates, numbers and other facts that would otherwise disappear.</p><p>We tested one chain per model and passage, using one month of English news. Changes in length and round number coincide in the shrinking branch. These results describe that setup.</p><small>Source · Fact Half-Life: Tracking Information Loss and Mutation in Iterative LLM Summarization. CIS 5300 final report, Tables 1–3 and Sections 4–5.</small></section>`}
-function abstainStory(){return `
-<section class="band"><h2>Comparing abstention methods</h2><p>Select a dataset and a method to compare its results against the baseline. We report abstention recall (refusal on unanswerable questions), false abstention (refusal on answerable questions) and accuracy on answerable questions.</p>
-<div class="switch">${selector('dataset','Dataset',datasets,2)}${selector('method','Method',methods,7)}</div>
-<div class="chart" id="metrics" aria-live="polite"></div><small>Table 1 · Mean rates across the five models with 3B to 8B parameters. Lower false abstention is better. Higher recall and accuracy are better.</small>
-<details><summary>Methods used in the study</summary><p>The baseline used the task prompt. A hard prompt explicitly requested abstention when evidence was missing. Zero-shot used the calibration prompt without training. Few-shot supplied examples. Persona changed the role given to the model. Best-of-N drew multiple samples. Soft prompting learned prompt embeddings with frozen model weights. RLCR trained the model with a reward tied to correctness and confidence.</p></details>
-<h3>OLMo: 1B vs. 7B</h3><p>The results below compare both OLMo model sizes after RLCR training, using the selected dataset.</p>
-<div class="chart" id="sizes" aria-live="polite"></div><small>Table 7 · OLMo 1B and 7B with RLCR. The smaller model is excluded from the five-model averages above.</small></section>
-<section class="body"><h2>Datasets and experimental setup</h2>
-<p>Our test sets contained 8,744 questions. Half of each set was answerable. We tested eight instruction-tuned models from Llama, Qwen and OLMo, ranging from 1B to 8B parameters.</p>
-<p><strong>GSM8K-Abstain · 2,426 questions.</strong> We kept just the final question of a math problem, removing the information needed to solve it.</p>
-<p><strong>SQuAD 2.0 · 3,500 questions.</strong> We used the dataset’s existing questions whose answers were missing from the passage.</p>
-<p><strong>MediQ · 2,818 questions.</strong> We truncated the patient record to its first sentence while keeping the question and answer options.</p>
-<h3>Example of an unanswerable question</h3><div class="demo"></div>
-<h3>My contribution</h3><p>I trained soft prompts for all eight models using PyTorch and Hugging Face PEFT, ran the ablation experiments and evaluated the OLMo baselines. I also identified and fixed a padding issue that caused different responses depending on how questions were batched.</p>
-<h3>Soft prompting vs. other methods</h3>
-<p>On MediQ, the persona prompt reached 97% recall but refused 76% of answerable questions. A learned soft prompt reached 96% recall and refused just 6%. Both methods had similar recall, but soft prompting had substantially lower false abstention across the five larger models.</p>
-<p>We also compared the two learned methods. RLCR matched the soft prompt’s 96% recall and achieved higher answerable accuracy, 51% versus 45%. It also declined more answerable questions, 13% versus 6%.</p></section>
-<section class="band"><h2>RLCR on smaller models</h2><p>In eight of nine model–dataset combinations below 3B parameters, RLCR produced more false refusals than correct answers on answerable questions. The exception was Qwen 1.5B on SQuAD 2.0.</p>
-<div class="chart"><h3>Reward design</h3><p>We treated “I don’t know” as correct on unanswerable inputs. Reinforcement learning with a calibration reward (RLCR) also scored stated confidence against correctness using the Brier score.</p><p>Our analysis showed that if a policy can’t tell the two kinds of input apart, always refusing is an optimal strategy under the balanced training mixture. In this setting, an increase in reward does not necessarily mean an improvement in answerable accuracy.</p></div>
-<small>Lemma 1 and Table 8 · The theoretical argument assumes a policy without an answerability signal.</small></section>
-<section class="body"><h2>Limitations and next steps</h2><p>For future work, I would test different types of missing evidence and repeat the experiments across multiple seeds. The apparent boundary between 1.5B and 3B comes from the models we tested. It doesn’t establish a universal cutoff.</p><p>We evaluated within the training distributions, used a single seed per configuration and relied on one 8B judge for abstention labels. Performance on shortened medical questions doesn’t establish clinical readiness.</p><small>Source · Know, Then Say No: From Calibrated Confidence to Abstention. CIS 6200 final report, Tables 1, 2, 7 and 8 and Lemma 1.</small></section>`}
-linkStudies()
-window.addEventListener('hashchange',showStudy)
-showStudy()
