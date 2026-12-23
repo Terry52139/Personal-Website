@@ -29,12 +29,12 @@ function plotMethods(){
 }
 function article(i){
  const fact=i===1
- const title=fact?'Fact half-life':'Know, then say no'
+ const title=fact?'Fact Half-Life':'Know, Then Say No'
  const authors=fact?'Amanda Huie, Anshu Gupta, Sucheta Nandy and Vansh Dalal':'Chaitanya Kakade, Tripti Tripathi and Vansh Dalal'
- const line=fact?'With a fixed word limit, the first summary accounted for 84–91% of the net factual loss we measured after ten rounds.':'A model can score 100% on abstention recall by refusing every question. That’s exactly what OLMo 1B did on our math benchmark after training.'
+ const line=fact?'We tracked 1,128 facts across ten rounds of summarization to see which types of information are lost first.':'We compared eight methods to teach LLMs to abstain when the information needed to answer a question is missing.'
  document.title=title+' — Vansh Dalal'
  study.className='wrap '+(fact?'warm':'')
- study.innerHTML='<div class="crumb"><a href="#work">All projects</a><span>Penn · CIS '+(fact?'5300':'6200')+' · Fall 2026</span></div><div class="mast"><div><h1 tabindex="-1">'+title+'</h1><p>'+line+'</p><small>Course research by '+authors+'</small></div>'+cover(i)+'</div>'+(fact?factStory():abstainStory())+'<div class="end"><a href="#research">All research</a><a href="#research/'+(fact?'abstention">Next study · Know, then say no':'fact-half-life">Next study · Fact half-life')+'</a></div>'
+ study.innerHTML='<div class="crumb"><a href="#work">All projects</a><span>Penn · CIS '+(fact?'5300':'6200')+' · Fall 2026</span></div><div class="mast"><div><h1 tabindex="-1">'+title+'</h1><p class="study-subtitle">'+(fact?'Tracking information loss in iterative LLM summarization':'From calibrated confidence to abstention')+'</p><p>'+line+'</p><small>Course research by '+authors+'</small></div>'+cover(i)+'</div>'+(fact?factStory():abstainStory())+'<div class="end"><a href="#research">All research</a><a href="#research/'+(fact?'abstention">Next study · Know, then say no':'fact-half-life">Next study · Fact half-life')+'</a></div>'
  if(fact){$('#model').onchange=plotFacts;plotFacts()}else{$('#method').onchange=$('#dataset').onchange=plotMethods;plotMethods()}
  demo(i)
 }
@@ -47,45 +47,45 @@ function showStudy(){
  else if(was){study.innerHTML='';document.title=homeTitle;const target=document.getElementById(location.hash.slice(1));if(target)target.scrollIntoView({behavior:'instant'});else window.scrollTo(0,0)}
 }
 function factStory(){return `
-<section class="band"><h2>What survives ten summaries?</h2><p>Both chains begin with the same 200-word summary. One keeps that limit. The other drops to 40 words by round ten. Each model sees only its previous summary after the first round.</p>
+<section class="band"><h2>Fact retention across ten summaries</h2><p>Both branches start with the same summary (200-word limit). We keep the word limit fixed in one branch and gradually reduce it to 40 words in the other. From round two onwards, the input is the previous summary.</p>
 <div class="switch">${selector('model','Summarizer',models,1)}</div>
 <div class="chart" id="retention" aria-live="polite"></div>
 <small>Table 1 · Share of 1,128 original facts labeled present. Word counts are limits.</small>
 <div class="chart" id="half" style="margin-top:25px" aria-live="polite"></div>
 <small>Table 2 · Fact half-life by category for the selected model.</small></section>
-<section class="body"><h2>Why we followed individual facts</h2>
-<p>A summary can keep the names in a story and still get the story wrong. Swap the person making an accusation with the person being accused and much of the wording survives.</p>
-<p>We split 50 BBC News passages from July 2019 into 1,128 individually checkable facts. After each round, a language model compared every source fact with the new summary and marked it present, mutated or absent. A changed attribution counted as a mutation. A fact that disappeared counted as absent.</p>
-<h3>My contribution</h3><p>I worked on the evaluation pipeline, tracking how long facts survived by category and checking where the automated judge disagreed with human reviewers.</p>
+<section class="body"><h2>Experimental setup</h2>
+<p>We wanted to evaluate factual retention rather than just similarity between the original article and the summary. We also wanted to see whether certain categories of facts were more likely to be lost than others.</p>
+<p>We extracted 1,128 atomic facts from 50 BBC News passages from July 2019. At each round, an LLM judge compared each fact against the summary and labeled it as present, mutated (factually changed) or absent.</p>
+<h3>My contribution</h3><p>I worked on the evaluation pipeline, per-category fact half-life analysis and the agreement scores between human reviewers and the LLM judge.</p>
 <details><summary>How did we get 64,296 fact judgments?</summary><p>Each model produced one shared first summary and nine more on each of two branches. That gave us 19 positions per passage and model, or 2,850 summary positions across 50 passages and three models. Multiplying 1,128 facts by 19 positions and three models gives 64,296 labels. Identical summaries reused their labels.</p></details>
-<h3>Dates disappeared before events</h3><p>With GPT-4.1 mini and a shrinking budget, dates and times fell to half retention by round three. Events took until round eight. A summary can preserve what happened long after it loses when it happened.</p>
+<h3>Results by fact category</h3><p>For GPT-4.1 mini in the shrinking branch, the retention of dates and times reached 50% or below by round three. Events reached that threshold at round eight.</p>
 <p>Across both branches and all models, only 34 of 2,162 cases labeled absent after round one were present again at round ten. A changed judgment could account for some of those apparent recoveries.</p>
-<h3>Try following one sentence</h3><div class="demo"></div>
+<h3>Example of information loss</h3><div class="demo"></div>
 </section>
-<section class="band"><h2>How much could we trust the judge?</h2><p>Human reviewers agreed with the judge on <b>196 of 241 labels</b> for GPT-4.1 mini summaries. That’s 81.3% agreement, with Cohen’s κ of 0.67. We deliberately sampled extra mutations, so the percentage describes this review sample.</p>
-<div class="chart"><h3>Where a “new claim” flag went wrong</h3><p>Of 150 flags reviewed, 119 claims were actually supported by the source article. They had simply been left out of the reference list. Only 13 were judged unsupported, 14 were uncertain and four didn’t appear in the summary.</p></div><small>Table 3 and the new-claims analysis · Human checks covered GPT-4.1 mini only.</small></section>
-<section class="body"><h2>What I’d change in a real system</h2><p>I’d keep a link to the original text and check names, dates and numerical claims against it before passing a summary to another model. Once details disappear, later rounds have little evidence to recover them.</p><p>We tested one chain per model and passage, using one month of English news. Changes in length and round number coincide in the shrinking branch. These results describe that setup.</p><small>Source · Fact Half-Life: Tracking Information Loss and Mutation in Iterative LLM Summarization. CIS 5300 final report, Tables 1–3 and Sections 4–5.</small></section>`}
+<section class="band"><h2>Human evaluation</h2><p>Human reviewers agreed with the judge on <b>196 of 241 labels</b> for GPT-4.1 mini summaries. That’s 81.3% agreement, with Cohen’s κ of 0.67. We deliberately sampled extra mutations, so the percentage describes this review sample.</p>
+<div class="chart"><h3>Analysis of new claims</h3><p>Of 150 flags reviewed, 119 claims were actually supported by the source article. They had simply been left out of the reference list. Only 13 were judged unsupported, 14 were uncertain and four didn’t appear in the summary.</p></div><small>Table 3 and the new-claims analysis · Human checks covered GPT-4.1 mini only.</small></section>
+<section class="body"><h2>Limitations and next steps</h2><p>A useful next step would be to test whether referencing the original passage between rounds helps retain dates, numbers and other facts that would otherwise disappear.</p><p>We tested one chain per model and passage, using one month of English news. Changes in length and round number coincide in the shrinking branch. These results describe that setup.</p><small>Source · Fact Half-Life: Tracking Information Loss and Mutation in Iterative LLM Summarization. CIS 5300 final report, Tables 1–3 and Sections 4–5.</small></section>`}
 function abstainStory(){return `
-<section class="band"><h2>The cost of saying “I don’t know”</h2><p>Choose a dataset and a method to compare with the baseline. Recall measures how often a model declines unanswerable questions. False abstention measures how often it declines answerable ones. Accuracy counts correct answers across all answerable questions.</p>
+<section class="band"><h2>Comparing abstention methods</h2><p>Select a dataset and a method to compare its results against the baseline. We report abstention recall (refusal on unanswerable questions), false abstention (refusal on answerable questions) and accuracy on answerable questions.</p>
 <div class="switch">${selector('dataset','Dataset',datasets,2)}${selector('method','Method',methods,7)}</div>
 <div class="chart" id="metrics" aria-live="polite"></div><small>Table 1 · Mean rates across the five models with 3B to 8B parameters. Lower false abstention is better. Higher recall and accuracy are better.</small>
-<details><summary>What did the eight methods change?</summary><p>The baseline used the task prompt. A hard prompt explicitly requested abstention when evidence was missing. Zero-shot used the calibration prompt without training. Few-shot supplied examples. Persona changed the role given to the model. Best-of-N drew multiple samples. Soft prompting learned prompt embeddings with frozen model weights. RLCR trained the model with a reward tied to correctness and confidence.</p></details>
-<h3>Zoom in on OLMo</h3><p>These are individual model results after training with a calibration reward. Change the dataset above to compare both sizes on the same task.</p>
+<details><summary>Methods used in the study</summary><p>The baseline used the task prompt. A hard prompt explicitly requested abstention when evidence was missing. Zero-shot used the calibration prompt without training. Few-shot supplied examples. Persona changed the role given to the model. Best-of-N drew multiple samples. Soft prompting learned prompt embeddings with frozen model weights. RLCR trained the model with a reward tied to correctness and confidence.</p></details>
+<h3>OLMo: 1B vs. 7B</h3><p>The results below compare both OLMo model sizes after RLCR training, using the selected dataset.</p>
 <div class="chart" id="sizes" aria-live="polite"></div><small>Table 7 · OLMo 1B and 7B with RLCR. The smaller model is excluded from the five-model averages above.</small></section>
-<section class="body"><h2>How we removed evidence</h2>
+<section class="body"><h2>Datasets and experimental setup</h2>
 <p>Our test sets contained 8,744 questions. Half of each set was answerable. We tested eight instruction-tuned models from Llama, Qwen and OLMo, ranging from 1B to 8B parameters.</p>
 <p><strong>GSM8K-Abstain · 2,426 questions.</strong> We kept just the final question of a math problem, removing the information needed to solve it.</p>
 <p><strong>SQuAD 2.0 · 3,500 questions.</strong> We used the dataset’s existing questions whose answers were missing from the passage.</p>
 <p><strong>MediQ · 2,818 questions.</strong> We truncated the patient record to its first sentence while keeping the question and answer options.</p>
-<h3>Try removing a piece of evidence</h3><div class="demo"></div>
-<h3>My contribution</h3><p>I trained the soft prompts for all eight models, ran the ablations and ran the OLMo baselines. I also fixed a padding bug that changed some answers depending on the batch. Tracking refusals on answerable questions alongside correct refusals helped me see why a high recall score could be misleading.</p>
-<h3>Two ways to get nearly the same recall</h3>
-<p>On MediQ, the persona prompt reached 97% recall but refused 76% of answerable questions. A learned soft prompt reached 96% recall and refused just 6%. These averages across the five larger models show what the headline recall figure hides.</p>
-<p>Even the choice between learned methods involved a tradeoff. RLCR matched the soft prompt’s 96% recall and achieved higher answerable accuracy, 51% versus 45%. It also declined more answerable questions, 13% versus 6%.</p></section>
-<section class="band"><h2>Why smaller models collapsed</h2><p>In eight of nine model–dataset combinations below 3B parameters, RLCR produced more false refusals than correct answers on answerable questions. The exception was Qwen 1.5B on SQuAD 2.0.</p>
-<div class="chart"><h3>What the reward encouraged</h3><p>We treated “I don’t know” as correct on unanswerable inputs. Reinforcement learning with a calibration reward (RLCR) also scored stated confidence against correctness using the Brier score.</p><p>Our analysis showed that if a policy can’t tell the two kinds of input apart, always refusing is an optimal strategy under the balanced training mixture. The reward can improve while the model becomes less useful.</p></div>
+<h3>Example of an unanswerable question</h3><div class="demo"></div>
+<h3>My contribution</h3><p>I trained soft prompts for all eight models using PyTorch and Hugging Face PEFT, ran the ablation experiments and evaluated the OLMo baselines. I also identified and fixed a padding issue that caused different responses depending on how questions were batched.</p>
+<h3>Soft prompting vs. other methods</h3>
+<p>On MediQ, the persona prompt reached 97% recall but refused 76% of answerable questions. A learned soft prompt reached 96% recall and refused just 6%. Both methods had similar recall, but soft prompting had substantially lower false abstention across the five larger models.</p>
+<p>We also compared the two learned methods. RLCR matched the soft prompt’s 96% recall and achieved higher answerable accuracy, 51% versus 45%. It also declined more answerable questions, 13% versus 6%.</p></section>
+<section class="band"><h2>RLCR on smaller models</h2><p>In eight of nine model–dataset combinations below 3B parameters, RLCR produced more false refusals than correct answers on answerable questions. The exception was Qwen 1.5B on SQuAD 2.0.</p>
+<div class="chart"><h3>Reward design</h3><p>We treated “I don’t know” as correct on unanswerable inputs. Reinforcement learning with a calibration reward (RLCR) also scored stated confidence against correctness using the Brier score.</p><p>Our analysis showed that if a policy can’t tell the two kinds of input apart, always refusing is an optimal strategy under the balanced training mixture. In this setting, an increase in reward does not necessarily mean an improvement in answerable accuracy.</p></div>
 <small>Lemma 1 and Table 8 · The theoretical argument assumes a policy without an answerability signal.</small></section>
-<section class="body"><h2>What I’d measure next</h2><p>I’d test new kinds of missing evidence and run multiple seeds. The apparent boundary between 1.5B and 3B comes from the models we tested. It doesn’t establish a universal cutoff.</p><p>We evaluated within the training distributions, used a single seed per configuration and relied on one 8B judge for abstention labels. Performance on shortened medical questions doesn’t establish clinical readiness.</p><small>Source · Know, Then Say No: From Calibrated Confidence to Abstention. CIS 6200 final report, Tables 1, 2, 7 and 8 and Lemma 1.</small></section>`}
+<section class="body"><h2>Limitations and next steps</h2><p>For future work, I would test different types of missing evidence and repeat the experiments across multiple seeds. The apparent boundary between 1.5B and 3B comes from the models we tested. It doesn’t establish a universal cutoff.</p><p>We evaluated within the training distributions, used a single seed per configuration and relied on one 8B judge for abstention labels. Performance on shortened medical questions doesn’t establish clinical readiness.</p><small>Source · Know, Then Say No: From Calibrated Confidence to Abstention. CIS 6200 final report, Tables 1, 2, 7 and 8 and Lemma 1.</small></section>`}
 linkStudies()
 window.addEventListener('hashchange',showStudy)
 showStudy()

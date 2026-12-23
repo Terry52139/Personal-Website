@@ -1,6 +1,7 @@
 (()=>{
 const visual=$('#visual'),plate=$('.plate'),canvas=$('canvas'),ctx=canvas.getContext('2d'),labels=$('#labels'),rail=$('#rail'),stops=$('#stops'),change=$('#change')
-const small=matchMedia('(max-width:800px)'),motion=matchMedia('(prefers-reduced-motion:reduce)')
+const small=matchMedia('(max-width:850px)'),motion=matchMedia('(prefers-reduced-motion:reduce)')
+const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('')
 let seed=19
 const rng=()=> (seed=seed*16807%2147483647)/2147483647
 const {sin,cos,PI}=Math
@@ -114,8 +115,9 @@ function progress(){
  const top=window.scrollY,h=innerHeight,limit=document.documentElement.scrollHeight-h
  const items=Array.from(stops.children)
  const compact=small.matches&&!studyMode
+ const scrollPadding=parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)||20
  const anchors=items.map((a,i)=>i===0?0:i===items.length-1?limit:
- Math.min(limit,top+document.getElementById(a.dataset.point||a.hash.slice(1)).getBoundingClientRect().top-(compact?108:20)))
+ Math.min(limit,top+document.getElementById(a.dataset.point||a.hash.slice(1)).getBoundingClientRect().top-scrollPadding))
  let j=0
  while(j<items.length-1&&top>=anchors[j+1]-1)j++
  const frac=j===items.length-1?1:(j+Math.max(0,Math.min(1,(top-anchors[j])/Math.max(1,anchors[j+1]-anchors[j]))))/(items.length-1)
