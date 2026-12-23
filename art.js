@@ -131,7 +131,8 @@ function progress(){
   else visual.style.height=''
   visual.classList.toggle('compact',mobile)
  }
- plate.style.setProperty('--lift',Math.min(0,(top-86)*.5)+'px')
+ const lift=Math.min(0,(top-86)*.5)
+ plate.style.setProperty('--lift',lift+'px')
  let key='intro'
  const focus=h*.46
  for(const [id] of mainStops.slice(1))if($('#'+id).getBoundingClientRect().top<focus)key=id
@@ -143,6 +144,14 @@ function progress(){
  }
  cards.forEach(el=>el.classList.toggle('active',key===el.dataset.project))
  render(key)
+ // In the final desktop scene, align the caption divider to the footer divider.
+ // Blend into the alignment during the final half viewport of scrolling.
+ if(key==='contact'&&!small.matches){
+  const caption=plate.querySelector('.caption'),base=$('#contact .base')
+  const delta=base.getBoundingClientRect().top-caption.getBoundingClientRect().top
+  const blend=Math.max(0,Math.min(1,1-Math.max(0,limit-top)/(h*.5)))
+  plate.style.setProperty('--lift',(lift+delta*blend)+'px')
+ }
 }
 function layout(){
  visual.classList.remove('compact');visual.style.height=''
