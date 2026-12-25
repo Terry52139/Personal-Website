@@ -159,8 +159,8 @@ const scenes = {
   places: () => ({
     dots: clouds(37, [[96, 288, 36, 27, 1, SUN], [244, 184, 38, 29, 1, AMBER], [388, 78, 38, 29, 1, GOLD]]),
     paths: [[96, 288, 244, 184], [244, 184, 388, 78]],
-    labels: [pill(96, 288, 'Mumbai, 2023'), pill(244, 184, 'Ahmedabad, 2025'), pill(388, 78, 'Philadelphia, now')],
-    caption: 'From web development to AI: internships in Mumbai and Ahmedabad, then teaching at Penn.'
+    labels: [pill(96, 288, 'Vellore, 2024'), pill(244, 184, 'Ahmedabad, 2025'), pill(388, 78, 'Philadelphia, now')],
+    caption: 'My degree, landslide paper and elevator patent work in Vellore, an AI internship in Ahmedabad, and now Penn.'
   }),
   paper: () => ({
     dots: along(41, [[130, 20, 290, 20], [290, 20, 350, 80], [350, 80, 350, 340], [350, 340, 130, 340], [130, 340, 130, 20], [290, 20, 290, 80], [290, 80, 350, 80], [170, 130, 310, 130], [170, 172, 310, 172], [170, 214, 310, 214], [170, 256, 310, 256], [170, 298, 250, 298]], 3.4),

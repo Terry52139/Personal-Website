@@ -15,7 +15,7 @@ const HALF = ['Fact Half-Life', '#research/fact-half-life']
 const skills = {
   'Languages': [
     ['Python', '', 'Used throughout. One example is analyzing 45M+ clinical records with Python and BigQuery.', CLINICAL],
-    ['SQL', 'database query', 'Wrote the search, ranking and recommendation queries for BookMark’d, and analyzed clinical records in BigQuery.', BOOKS],
+    ['SQL', 'database query', 'Designed the search, ranking and recommendation queries for BookMark’d, and analyzed clinical records in BigQuery.', BOOKS],
     ['JavaScript', 'js frontend backend node nodejs express', 'Built the BookMark’d backend in Node.js and Express. Also used at Sigma Infosolutions.', BOOKS],
     ['Java', ''], ['C++', 'cpp']
   ],
@@ -65,7 +65,7 @@ const entries = [
   ['Head Teaching Assistant, CIS 5210', 'current currently now job teaching teach leadership lead manage mentor communication penn university experience ta exams faculty', 'Ran the course’s first in-person exams on computers and wrote up every problem and fix for faculty moving to the same platform.', ['Experience', '#experience']],
   ['AI Intern, Sigma Infosolutions', 'job internship intern industry company work experience professional ahmedabad india ai engineer', 'January to June 2025. Built retrieval applications for support and QA teams.', ['Experience', '#experience']],
   ['MSE in Data Science, Penn', 'degree masters master graduate graduation graduating graduates education university pennsylvania upenn gpa grade grades school study studying college', 'Graduating May 2027 with a 3.9/4.0 GPA so far.', ['Education', '#experience']],
-  ['BTech in Computer Science, VIT', 'degree bachelors bachelor undergraduate undergrad education university vellore gpa grade grades school college india', 'Finished May 2025 with a 3.98/4.0 GPA.', ['Education', '#experience']],
+  ['BTech in Computer Science, VIT', 'degree bachelors bachelor undergraduate undergrad education university vellore gpa grade grades school college india', 'Finished May 2025 with a 3.98/4.0 GPA. I worked on the landslide paper and the elevator patent application there.', ['Education', '#experience']],
   ['Coursework', 'course courses class classes coursework theory deep learning scale nlp natural language processing artificial intelligence', 'Natural Language Processing, Theory of LLMs, Deep Learning at Scale and Artificial Intelligence.', ['Education', '#experience']],
   ['Early landslide detection', 'paper publication published publications ieee aisp conference random forest classifier sensor sensors iot machine learning wireless', 'IEEE AISP 2024. I prepared the sensor features and trained the random forest classifier.', ['Published', '#published']],
   ['Elevator patent application', 'patent patents adaptive real-time services reinforcement learning published publication publications invention inventor intellectual property', 'Indian application 202541103110, under examination. I’m a co-inventor.', LIFT],
