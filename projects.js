@@ -163,7 +163,7 @@ const pages = {
 <p>People can search the library, see what they’ve borrowed and get recommendations. Admins can see overdue loans and what each one costs. The books and 240,000 authors come from Goodreads, and the 10,000 members are made up.</p>
 
 <h2>What I built</h2>
-<p>I wrote the backend in Node.js and Express: search, profiles, recommendations, and logins with a password, Google or Facebook. I designed the search, ranking and recommendation queries, and Ria wrote the SQL. I also prepared the data and generated the members’ logins and loans.</p>
+<p>I wrote the backend in Node.js and Express: search, profiles, recommendations, and logins with a password, Google or Facebook. I designed the search, ranking and recommendation queries and built the API around them. I also prepared the data and generated the members’ logins and loans.</p>
 
 <h2>Getting to 500,000 books</h2>
 <p>I kept books in the genres we wanted with titles in the Latin alphabet, then sampled evenly through the file so that no part of it was over-represented. It reads the file in small batches, so the whole thing never has to fit in memory.</p>
